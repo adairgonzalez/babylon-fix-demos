@@ -22,15 +22,15 @@ Open `http://localhost:8000`. Close any survey or info bars before you start. Us
 
 ## Clips
 
-Recorded on the live Pages URLs in Brave 1.100 (Chromium 158) on an AMD Radeon RX 6700 XT, page content only. Each GIF is 8 s at 480 px.
+Recorded on the live Pages URLs in Brave 1.100 (Chromium 158) on an AMD Radeon RX 6700 XT, page content only. Each GIF is 8 s at 480 px (the dead-session after clip is 440 px).
 
 | | Before | After |
 |---|---|---|
 | **drawcalls** ([before](https://adairgonzalez.github.io/babylon-fix-demos/drawcalls/before.html) / [after](https://adairgonzalez.github.io/babylon-fix-demos/drawcalls/after.html)) | ![drawcalls before: 10,000 draw calls, 10,000 materials, 16 FPS](media/drawcalls-before.gif) | ![drawcalls after: 1 draw call, 1 material, 60 FPS](media/drawcalls-after.gif) |
 | **leak** ([before](https://adairgonzalez.github.io/babylon-fix-demos/leak/before.html) / [after](https://adairgonzalez.github.io/babylon-fix-demos/leak/after.html)) | ![leak before: textures counter climbing toward 80](media/leak-before.gif) | ![leak after: textures counter flat at 1](media/leak-after.gif) |
-| **dead-session** ([before](https://adairgonzalez.github.io/babylon-fix-demos/dead-session/before.html) / [after](https://adairgonzalez.github.io/babylon-fix-demos/dead-session/after.html)) | ![dead-session before: SecurityError, requires user activation](media/dead-session-before.gif) | ![dead-session after, recorded in the Immersive Web Emulator: session starts](media/dead-session-after-emulator.gif) |
+| **dead-session** ([before](https://adairgonzalez.github.io/babylon-fix-demos/dead-session/before.html) / [after](https://adairgonzalez.github.io/babylon-fix-demos/dead-session/after.html)) | ![dead-session before: click, 6 s wait, red SecurityError in the status line and in the browser console](media/dead-session-before.gif) | ![dead-session after, recorded in the Immersive Web Emulator: click, immersive view, green session started](media/dead-session-after-emulator.gif) |
 
-The dead-session after clip is recorded in the Immersive Web Emulator (Meta), not on a physical headset, and says so on screen. Once the session starts, the emulator's view and controller panels cover the page.
+The dead-session before clip shows the page on top and the browser's own DevTools console below it (Console panel, Errors only), captured live from the same Brave tab; the red `SecurityError` line is the browser's real output. The dead-session after clip is recorded in the Immersive Web Emulator (Meta), not on a physical headset, and says so on screen. It shows the click, the emulator's immersive view, and the page's green `Status: session started: immersive-vr` after the session is exited from the emulator's toolbar.
 
 ## What to watch
 
@@ -54,7 +54,7 @@ The broken state only reproduces without the emulator — IWER is permissive abo
 - **before.html does not fail in the Immersive Web Emulator.** The emulator replaces `navigator.xr` with its own runtime (IWER), and IWER does not check user activation. In the emulator, the delayed request starts a session. Don't record the broken clip there.
 - **after.html runs in the Immersive Web Emulator, on a Quest Browser, and on Chrome for Android with ARCore** (it falls back to immersive-ar). In desktop Chrome with no headset and no emulator, it shows the fallback message instead of a dead button.
 
-**Emulator label:** the dead-session after clip is recorded in the Immersive Web Emulator and carries the on-screen text "Recorded in Immersive Web Emulator (Meta), not a physical headset." The before clip is recorded in a desktop Brave profile with no extensions and is labeled "Desktop Brave, no headset, emulator off."
+**Emulator label:** the dead-session after clip is recorded in the Immersive Web Emulator and carries the on-screen chip "Emulator — no headset". The before clip is recorded in a desktop Brave profile with no extensions and carries the chip "No headset, emulator off".
 
 ## License
 
