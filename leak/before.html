@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- leak / before: every spawn builds a new material + texture, never disposed. 250 ms, stops at 20 s (~80). -->
+<html><head><meta charset="utf-8"><title>leak - before</title>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<style>
+html,body{margin:0;height:100%;width:100%;overflow:hidden;background:#0e1014;font:14px system-ui}
+body{display:flex;flex-direction:column;position:relative}
+header{flex:0 0 48px;height:48px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#171a21;border-bottom:1px solid #262b36;color:#c9d1dc}
+.name{display:inline-flex;align-items:center;gap:8px;font-weight:600;letter-spacing:.02em}.name::before{content:"";width:20px;height:20px;border-radius:5px;flex:0 0 20px;background:linear-gradient(135deg,#4d8dff,#2f6feb)}
+.ghost{padding:6px 12px;border:1px solid #2f3644;border-radius:6px;color:#7d8798}
+#stage{flex:1;position:relative;min-height:0;min-width:0;overflow:hidden}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+#hud{position:absolute;left:16px;top:60px;z-index:5;background:#171a21;border:1px solid #262b36;border-radius:6px;padding:6px 12px;font:16px ui-monospace,monospace;color:#c9d1dc}
+</style>
+</head><body>
+<header><span class="name">Scene Viewer</span><span class="ghost">Export</span></header>
+<div id="stage"><canvas id="c"></canvas></div>
+<div id="hud"></div>
+<script>
+const engine = new BABYLON.Engine(document.getElementById("c"), true);
+const scene = new BABYLON.Scene(engine);
+scene.createDefaultCameraOrLight(true, true, true);
+const cam = scene.activeCamera; cam.radius = 9; cam.beta = 1; cam.setTarget(BABYLON.Vector3.Zero());
+const t0 = Date.now();
+function tick() {
+  if (Date.now() - t0 >= 20000) { clearInterval(id); return; }      // 20 s stop, ~80 spawns
+  const m = BABYLON.MeshBuilder.CreateSphere("s", { diameter: 0.4 }, scene);
+  m.position.set(Math.random() * 3.6 - 1.8, 0, Math.random() * 3.6 - 1.8);
+  const mat = new BABYLON.StandardMaterial("m", scene);          // BUG: new material per spawn
+  const tex = new BABYLON.DynamicTexture("t", 256, scene);         // BUG: new texture per spawn, never disposed
+  tex.getContext().fillStyle = "#" + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0");
+  tex.getContext().fillRect(0, 0, 256, 256); tex.update();
+  mat.diffuseTexture = tex;
+  m.material = mat;
+  const n = engine.getLoadedTexturesCache().length;
+  console.log("textures:", n);
+  document.getElementById("hud").textContent = "textures: " + n;
+}
+tick(); const id = setInterval(tick, 250);
+engine.runRenderLoop(() => scene.render());
+engine.resize();
+addEventListener("resize", () => engine.resize());
+</script></body></html>

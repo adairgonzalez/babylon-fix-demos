@@ -1,0 +1,1 @@
+Fix: call `enterXRAsync` (which calls `navigator.xr.requestSession`) directly inside the click handler, before Chrome's 5-second user-activation window closes, and show a fallback message when neither immersive-vr nor immersive-ar is supported.

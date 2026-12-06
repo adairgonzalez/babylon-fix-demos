@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- dead-session / after: session requested inside the click handler, fallback when XR is unsupported -->
+<html><head><meta charset="utf-8"><title>dead-session - after</title>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<style>
+html,body{margin:0;height:100%;width:100%;overflow:hidden;background:#0e1014;font:14px system-ui}
+body{display:flex;flex-direction:column;position:relative}
+header{flex:0 0 48px;height:48px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#171a21;border-bottom:1px solid #262b36;color:#c9d1dc}
+.name{display:inline-flex;align-items:center;gap:8px;font-weight:600;letter-spacing:.02em}.name::before{content:"";width:20px;height:20px;border-radius:5px;flex:0 0 20px;background:linear-gradient(135deg,#4d8dff,#2f6feb)}
+.ghost{padding:6px 12px;border:1px solid #2f3644;border-radius:6px;color:#7d8798}
+#stage{flex:1;position:relative;min-height:0;min-width:0;overflow:hidden}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+#status{padding:6px 16px;color:#aab4c2;font-size:15px;flex:0 0 auto;box-sizing:border-box}
+#enter{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);width:220px;height:60px;border:0;border-radius:8px;background:#2f6feb;color:#fff;font-size:18px;font-weight:600;cursor:pointer;z-index:5}
+#enter:disabled{opacity:.45;cursor:default}
+</style>
+</head><body>
+<header><span class="name">Scene Viewer</span><span class="ghost">Export</span></header>
+<div id="status">Status: ready</div>
+<div id="stage"><canvas id="c"></canvas></div>
+<button id="enter" disabled>Enter VR</button>
+<script>
+const engine = new BABYLON.Engine(document.getElementById("c"), true);
+const scene = new BABYLON.Scene(engine);
+scene.createDefaultCameraOrLight(true, true, true);
+const knot = BABYLON.MeshBuilder.CreateTorusKnot("knot", { radius: 1, tube: 0.3, radialSegments: 64, tubularSegments: 64 }, scene);
+knot.material = new BABYLON.StandardMaterial("k", scene); knot.material.diffuseColor = new BABYLON.Color3(0.18, 0.43, 0.92);
+const cam = scene.activeCamera; cam.radius = (32 / 3) * 1.4; cam.beta = 1; cam.setTarget(BABYLON.Vector3.Zero());
+const statusEl = document.getElementById("status");
+const status = (t, c) => { statusEl.textContent = t; statusEl.style.color = c; };
+(async () => {
+  const has = async (m) => !!navigator.xr && (await navigator.xr.isSessionSupported(m).catch(() => false));
+  const mode = (await has("immersive-vr")) ? "immersive-vr" : (await has("immersive-ar")) ? "immersive-ar" : null;
+  if (!mode) return status("Status: This browser or device has no immersive-vr or immersive-ar support. Open this page in Quest Browser or Chrome on an ARCore phone.", "#7d8798");  // FIX: fallback
+  const xr = await scene.createDefaultXRExperienceAsync({ disableDefaultUI: true, disableTeleportation: true });
+  const go = document.getElementById("enter");
+  go.disabled = false;
+  go.onclick = () => {
+    status("Status: requesting session…", "#e0a83a");
+    // FIX: request straight from the click handler, while Chrome still counts the click as user activation.
+    xr.baseExperience.enterXRAsync(mode, "local-floor")
+      .then(() => status("Status: session started: " + mode, "#3fb950"))
+      .catch((e) => { const t = "Status: failed: " + e.name + ": " + e.message; status(t, "#e2564a"); console.error(t); });
+  };
+})();
+engine.runRenderLoop(() => { knot.rotation.y += 0.008; scene.render(); });
+engine.resize();
+addEventListener("resize", () => engine.resize());
+</script></body></html>

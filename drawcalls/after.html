@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- drawcalls / after: same N*N boxes as thin instances with a color buffer = 1 draw call. Default N=100. ?n= to match the before page. -->
+<html><head><meta charset="utf-8"><title>drawcalls - after</title>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="https://cdn.babylonjs.com/inspector/babylon.inspector.bundle.js"></script>
+<style>
+html,body{margin:0;height:100%;width:100%;overflow:hidden;background:#0e1014;font:14px system-ui}
+body{display:flex;flex-direction:column;position:relative}
+header{flex:0 0 48px;height:48px;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#171a21;border-bottom:1px solid #262b36;color:#c9d1dc;z-index:10}
+.name{display:inline-flex;align-items:center;gap:8px;font-weight:600;letter-spacing:.02em}.name::before{content:"";width:20px;height:20px;border-radius:5px;flex:0 0 20px;background:linear-gradient(135deg,#4d8dff,#2f6feb)}
+.ghost{padding:6px 12px;border:1px solid #2f3644;border-radius:6px;color:#7d8798}
+#stage{flex:1;position:relative;min-height:0;min-width:0;overflow:hidden}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+#fps{position:absolute;left:16px;top:60px;z-index:5;background:#171a21;border:1px solid #262b36;border-radius:6px;padding:6px 12px;font:16px ui-monospace,monospace;color:#c9d1dc}
+</style>
+</head><body>
+<header><span class="name">Scene Viewer</span><span class="ghost">Export</span></header>
+<div id="stage"><canvas id="c"></canvas></div>
+<div id="fps"></div>
+<script>
+const N = Math.max(1, +(new URLSearchParams(location.search).get("n") || 100));
+const engine = new BABYLON.Engine(document.getElementById("c"), true);
+const scene = new BABYLON.Scene(engine);
+const box = BABYLON.MeshBuilder.CreateBox("box", { size: 0.5 }, scene);
+box.material = new BABYLON.StandardMaterial("one", scene);
+const mats = new Float32Array(N * N * 16), cols = new Float32Array(N * N * 4);
+for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) {
+  const i = x * N + z;
+  BABYLON.Matrix.Translation(x - N / 2, Math.sin(x * z) * 0.5, z - N / 2).copyToArray(mats, i * 16);
+  const c = BABYLON.Color3.FromHSV((i * 7) % 360, 0.8, 1);
+  cols.set([c.r, c.g, c.b, 1], i * 4);
+}
+box.thinInstanceSetBuffer("matrix", mats, 16);  // FIX: one mesh, one draw call
+box.thinInstanceSetBuffer("color", cols, 4);     // FIX: per-instance colors, no extra materials
+scene.createDefaultCameraOrLight(true, true, true);
+const cam = scene.activeCamera;
+cam.setTarget(BABYLON.Vector3.Zero());
+cam.radius = 150;  // fills the left pane (the area not covered by the Inspector) at 1280x800
+cam.beta = 1;
+cam.alpha = Math.PI / 4;
+cam.useAutoRotationBehavior = true;
+// Inspector > Statistics tab (initialTab 2 = DebugLayerTab.Statistics). Read "Draw calls" and "Total materials" under Count.
+// globalRoot is #stage so the pane stays below the header.
+scene.debugLayer.show({ embedMode: true, showExplorer: false, initialTab: 2, globalRoot: document.getElementById("stage") });
+(function hide(n) {
+  let closed = 0;
+  for (const t of ["Performance Viewer", "FRAME STEPS DURATION", "SYSTEM INFO"]) {
+    const el = [...document.querySelectorAll(".header .title")].find((e) => e.textContent.trim() === t);
+    if (!el) continue;
+    const pane = el.parentElement.nextElementSibling;
+    if (pane && pane.offsetHeight > 0) el.parentElement.click();
+    else closed++;
+  }
+  if (closed < 3 && n < 40) setTimeout(() => hide(n + 1), 250);
+})(0);
+engine.runRenderLoop(() => { scene.render(); document.getElementById("fps").textContent = "FPS " + engine.getFps().toFixed(0); });
+engine.resize();
+addEventListener("resize", () => engine.resize());
+</script></body></html>

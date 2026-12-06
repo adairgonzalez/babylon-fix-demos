@@ -1,0 +1,49 @@
+# babylon-fix-demos
+
+Three real Babylon.js bugs. Each folder has a `before.html` that has the bug and an `after.html` with the fix. No build step: each page loads Babylon from `cdn.babylonjs.com` and is 15-40 lines. They're ugly on purpose, so the counters are the only thing to look at.
+
+Live: https://adairgonzalez.github.io/babylon-fix-demos/
+
+Open any fixed page and poke at it. View source, change a number, break it again.
+
+Record all six pages in Chrome, served from this folder:
+
+```
+python3 -m http.server 8000
+```
+
+Open `http://localhost:8000`. Close any survey or info bars before you start. Use that one Chrome window for every clip. Don't record from `file://` or from Firefox. All six pages share a 48px Scene Viewer header; keep it in the crop. Crop the browser chrome (tabs and the URL bar) out of every clip — page content only, header included. For dead-session, crop to header + status + Enter VR button + the docked Console tab.
+
+| Folder | Broken | Fixed | Fix |
+|---|---|---|---|
+| `leak` | [leak/before](https://adairgonzalez.github.io/babylon-fix-demos/leak/before.html) | [leak/after](https://adairgonzalez.github.io/babylon-fix-demos/leak/after.html) | Share one material and texture across spawns, so the `textures: N` counter stays flat. |
+| `drawcalls` | [drawcalls/before](https://adairgonzalez.github.io/babylon-fix-demos/drawcalls/before.html) | [drawcalls/after](https://adairgonzalez.github.io/babylon-fix-demos/drawcalls/after.html) | Draw 10,000 colored boxes as thin instances with a color buffer: about 10,000 draw calls down to 1. Override the grid size with `?n=200`. |
+| `dead-session` | [dead-session/before](https://adairgonzalez.github.io/babylon-fix-demos/dead-session/before.html) | [dead-session/after](https://adairgonzalez.github.io/babylon-fix-demos/dead-session/after.html) | Request the XR session inside the click handler, not from a timer, and show a fallback when immersive-vr and immersive-ar are both unsupported. |
+
+## What to watch
+
+- **leak**: the `textures: N` counter in the top-left corner, and the same number logged to the console every 250 ms. Spawning stops at 20 s (~80 spawns). Broken climbs by one per spawn. Fixed holds flat. Camera sits at radius 14 aimed at the origin, so the pile stays in frame.
+- **drawcalls**: the Inspector opens on the Statistics tab (`debugLayer.show({ initialTab: 2 })`). Read **Draw calls** under **Count**. Collapse **Performance Viewer** and **FRAME STEPS DURATION** so that row is legible at 640 px. Default grid is N=100 (10,000 boxes); change it with `?n=`. Broken is one draw call per box. Fixed is 1. The FPS readout sits in the top-left corner.
+- **dead-session**: click the 220×60 Enter VR button at the bottom of the viewport. The status line under the header flips to `Status: requesting session…`, then to the failure or the success. Dock DevTools on the Console tab (F12) before recording — the same `SecurityError` text is the payload in both the status line and the console. The viewport is a slowly rotating torus knot, not an empty field.
+
+## dead-session: where each page fails and where it runs
+
+Chrome treats a click as user activation for 5 seconds (`kActivationLifespan` in Chromium's `user_activation_state.h`). `navigator.xr.requestSession()` for an immersive session checks that activation before anything else, including whether a headset is connected. `before.html` waits 6 seconds after the click, so Chrome rejects it with:
+
+```
+SecurityError: Failed to execute 'requestSession' on 'XRSystem': The requested session requires user activation.
+```
+
+A 1-second timer would still be inside the window, and the request would go through to the device check. The 6-second delay is what makes the failure reliable.
+
+The broken state only reproduces without the emulator — IWER is permissive about user activation. Recorded broken on hardware-absent desktop Chrome, fixed under the emulator.
+
+- **before.html fails in desktop Chrome with no headset and with the Immersive Web Emulator turned off for the page.** Chrome runs the activation check before it looks for a headset, so you get the real SecurityError with no hardware. It fails the same way on a Quest Browser and on Chrome for Android.
+- **before.html does not fail in the Immersive Web Emulator.** The emulator replaces `navigator.xr` with its own runtime (IWER), and IWER does not check user activation. In the emulator, the delayed request starts a session. Don't record the broken clip there.
+- **after.html runs in the Immersive Web Emulator, on a Quest Browser, and on Chrome for Android with ARCore** (it falls back to immersive-ar). In desktop Chrome with no headset and no emulator, it shows the fallback message instead of a dead button.
+
+**Emulator label:** every dead-session clip recorded in the Immersive Web Emulator carries the on-screen text "Recorded in Immersive Web Emulator (Meta), Quest 3 profile, not a physical headset." The broken clip is recorded in plain desktop Chrome and is labeled "Desktop Chrome, no headset, emulator off."
+
+## License
+
+MIT, see [LICENSE](LICENSE).
