@@ -39,7 +39,7 @@ const status = (t, c) => { statusEl.textContent = t; statusEl.style.color = c; }
     status("Status: requesting session…", "#e0a83a");
     // FIX: request straight from the click handler, while Chrome still counts the click as user activation.
     xr.baseExperience.enterXRAsync(mode, "local-floor")
-      .then(() => status("Status: session started: " + mode, "#3fb950"))
+      .then(() => { status("Status: session started: " + mode, "#3fb950"); console.log("session started"); })
       .catch((e) => { const t = "Status: failed: " + e.name + ": " + e.message; status(t, "#e2564a"); console.error(t); });
   };
 })();
